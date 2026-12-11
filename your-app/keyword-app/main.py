@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from openai import APIError, APITimeoutError, RateLimitError
 from search import extract_words, search_documents
 from llm import ask_with_documents
-
+from search import detect_category_from_question, extract_words, search_documents
 # ===== 設定 =====
 # APIキーはここに書かず、ターミナルの環境変数 OPENAI_API_KEY で渡す。
 
@@ -61,7 +61,7 @@ def load_documents(database):
 # 起動時にDBから資料と単語を読み込む。資料を直したら、init_db.py を実行してからサーバーを再起動する。
 documents = load_documents(DATABASE)
 
-app = FastAPI(title='キーワード検索アプリ')
+app = FastAPI(title='コマンドメモアプリ')
 
 
 class Question(BaseModel):
@@ -79,6 +79,9 @@ def ask(request: Question):
     keywords = extract_words(question)
     if not keywords:
         raise HTTPException(status_code=400, detail='質問から検索語を取り出せませんでした。名詞を含めて質問してください。')
+
+    category = detect_category_from_question(question)
+    found = search_documents(keywords, documents, TOP_K, category)
 
     # 2. 検索語を多く含む資料を探す。
     found = search_documents(keywords, documents, TOP_K)

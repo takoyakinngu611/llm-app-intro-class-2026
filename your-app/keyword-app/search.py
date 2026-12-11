@@ -42,8 +42,29 @@ def extract_words(text):
             words.append(word)
     return words
 
+def detect_category_from_question(question):
 
-def search_documents(keywords, documents, top_k):
+    q = question.lower()
+    if 'git' in q or 'コミット' in q:
+        return 'git'
+    if 'python' in q or 'pip' in q:
+        return 'python'
+    return 'all'
+
+def match_category(document, category):
+    if not category or category == 'all':
+        return True
+
+    text = f"{document['heading']} {document['body']}".lower()
+
+    if category == 'git':
+        return 'git' in text or 'コミット' in text
+    if category == 'python':
+        return 'python' in text or 'pip' in text
+
+    return True
+
+def search_documents(keywords, documents, top_k, category='all'):
     """検索語を多く含む資料を、多い順に top_k 件まで返す。
 
     資料の単語（document['words']）は、init_db.py が同じ extract_words() で作ってDBに保存したもの。
@@ -51,6 +72,9 @@ def search_documents(keywords, documents, top_k):
     """
     results = []
     for document in documents:
+        if not match_category(document, category):
+            continue
+
         score = 0
         for keyword in keywords:
             if keyword in document['words']:
